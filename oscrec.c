@@ -59,7 +59,8 @@ lo_bundle bundle = NULL;
 static int
 _bundle_start_handler (lo_timetag time, void *data)
 {
-	if ( (time.sec == LO_TT_IMMEDIATE.sec) && (time.frac == LO_TT_IMMEDIATE.frac) )
+	// no usable timetag: immediate (0,1), or senders that just leave it zeroed
+	if (time.sec == 0)
 		lo_timetag_now (&time);
 
 	bundle = lo_bundle_new (time); //FIXME handle nested bundles
