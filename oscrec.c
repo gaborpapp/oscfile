@@ -172,7 +172,7 @@ main (int argc, char **argv)
 		return (1);
 	}
 
-	lo_server *_serv = lo_server_thread_get_server (serv);
+	lo_server _serv = lo_server_thread_get_server (serv);
 	lo_server_add_bundle_handlers (_serv, _bundle_start_handler, _bundle_end_handler, file);
 	lo_server_enable_queue (_serv, 0, 1);
 	lo_server_thread_add_method (serv, NULL, NULL, _msg_handler, file);
