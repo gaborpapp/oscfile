@@ -23,3 +23,7 @@ playback xz compressed messages stored in dump.osc.xz to port 5555 on host 10.10
 playback messages stored in dump.osc to local port 4444 with a delay of 3.1415926 seconds
 
 	oscplay -d 3.1415926 -i dump.osc -o osc.udp://localhost:4444
+
+playback messages stored in dump.osc to local port 4444 in an endless loop
+
+	oscplay -l -i dump.osc -o osc.udp://localhost:4444

@@ -52,14 +52,16 @@ main (int argc, char **argv)
 	lo_address addr = NULL;
 	FILE *file = NULL;
 	double delay = 0.0;
+	int loop = 0;
 
 	int c;
-	while ( (c = getopt (argc, argv, "d:i:o:")) != -1)
+	while ( (c = getopt (argc, argv, "d:i:lo:")) != -1)
 		switch (c)
 		{
 			case 'd':
 			{
 				delay = atof (optarg);
+				break;
 			}
 			case 'i':
 			{
@@ -70,6 +72,11 @@ main (int argc, char **argv)
 				}
 				else
 					file = fopen (optarg, "rb");
+				break;
+			}
+			case 'l':
+			{
+				loop = 1;
 				break;
 			}
 			case 'o':
@@ -91,22 +98,40 @@ main (int argc, char **argv)
 		
 	if (!addr || !file)
 	{
-		fprintf (stderr, "usage: %s [-d DELAY] -i FILE|- -o PROTOCOL://HOST:PORT\n\n", argv[0]);
+		fprintf (stderr, "usage: %s [-d DELAY] [-l] -i FILE|- -o PROTOCOL://HOST:PORT\n\n", argv[0]);
+		return (1);
+	}
+
+	if (loop && (file == stdin) )
+	{
+		fprintf (stderr, "cannot loop (-l) when reading from stdin\n");
 		return (1);
 	}
 
 	int first = 1;
+	int looped = 0; // set once the file has been played through
+	int sent = 0; // bundles sent in the current pass
 	lo_timetag offset;
 	lo_timetag last = LO_TT_IMMEDIATE;
 
 	uint8_t buf[1024];
 
-	while (!feof (file))
+	while (1) // left on a short read, i.e. at the end of the file
 	{
 		size_t read;
 		read = fread (&buf[0], 1, 16, file); // read #bundle and timestamp
 		if (read != 16)
-			break;
+		{
+			if (!loop || !sent) // nothing to replay in an empty file
+				break;
+
+			// start over, the next pass continues where this one ended
+			rewind (file);
+			first = 1;
+			looped = 1;
+			sent = 0;
+			continue;
+		}
 
 		// check whether message is a bundle
 		if (strcmp (&buf[0], "#bundle"))
@@ -121,13 +146,16 @@ main (int argc, char **argv)
 
 		if (first)
 		{
-			lo_timetag_now (&offset);
+			if (looped)
+				offset = last; // scheduled time of the previous pass' last bundle
+			else
+				lo_timetag_now (&offset);
 			offset.sec -= tt.sec;
 			if (offset.frac - tt.frac > offset.frac)
 				offset.sec -= 1;
 			offset.frac -= tt.frac;
 
-			if (delay > 0.0)
+			if ( (delay > 0.0) && !looped)
 			{
 				uint32_t dsec = floor (delay);
 				uint32_t dfrac = (delay - dsec) * 0xffffffff;
@@ -145,6 +173,7 @@ main (int argc, char **argv)
 		if (tt.frac + offset.frac < tt.frac)
 			tt.sec += 1;
 		tt.frac += offset.frac;
+		last = tt;
 
 		size_t ptr = 16;
 		char c;
@@ -188,6 +217,7 @@ main (int argc, char **argv)
 
 		lo_send_bundle (addr, bundle);
 		lo_bundle_free_messages (bundle);
+		sent++;
 
 		// we cannot send everything in one bulk, as the receiver needs time to acutally process the messages, if not, half of them will be lost, we therefore have to wait
 		//usleep (400);
