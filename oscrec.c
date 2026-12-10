@@ -21,12 +21,13 @@
  *     distribution.
  */
 
+#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <getopt.h>
 #include <string.h>
 #include <signal.h>
-#include <ctype.h>
+#include <time.h>
 
 #include <lo/lo.h>
 #include <lo/lo_lowlevel.h>

@@ -21,6 +21,7 @@
  *     distribution.
  */
 
+#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <getopt.h>
@@ -28,7 +29,6 @@
 #include <stdint.h>
 #include <time.h>
 #include <math.h>
-#include <ctype.h>
 
 #include <lo/lo.h>
 #include <lo/lo_lowlevel.h>
