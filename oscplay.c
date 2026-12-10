@@ -28,9 +28,12 @@
 #include <stdint.h>
 #include <time.h>
 #include <math.h>
+#include <ctype.h>
 
 #include <lo/lo.h>
 #include <lo/lo_lowlevel.h>
+
+#include "compat.h"
 
 struct timespec clk_step = {
 	.tv_sec = 0,
@@ -61,7 +64,10 @@ main (int argc, char **argv)
 			case 'i':
 			{
 				if (!strcmp (optarg, "-"))
+				{
 					file = stdin;
+					SET_BINARY_MODE (file);
+				}
 				else
 					file = fopen (optarg, "rb");
 				break;

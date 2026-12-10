@@ -26,16 +26,19 @@
 #include <getopt.h>
 #include <string.h>
 #include <signal.h>
+#include <ctype.h>
 
 #include <lo/lo.h>
 #include <lo/lo_lowlevel.h>
+
+#include "compat.h"
 
 const struct timespec _10mu = {
 	.tv_sec = 0,
 	.tv_nsec = 1e4
 };
 
-volatile done = 0;
+volatile int done = 0;
 
 static void
 _quit (int signal)
@@ -60,6 +63,8 @@ _bundle_start_handler (lo_timetag time, void *data)
 
 	bundle = lo_bundle_new (time); //FIXME handle nested bundles
 	is_bundle++;
+
+	return 0;
 }
 
 static int
@@ -78,6 +83,8 @@ _bundle_end_handler (void *data)
 	fflush (file);
 
 	free (buf);
+
+	return 0;
 }
 
 static int
@@ -138,7 +145,10 @@ main (int argc, char **argv)
 			case 'o':
 			{
 				if (!strcmp (optarg, "-"))
+				{
 					file = stdout;
+					SET_BINARY_MODE (file);
+				}
 				else
 					file = fopen (optarg, "wb");
 				break;
@@ -167,8 +177,15 @@ main (int argc, char **argv)
 	lo_server_thread_add_method (serv, NULL, NULL, _msg_handler, file);
 	lo_server_thread_start (serv);
 
+#ifdef SIGHUP
 	signal (SIGHUP, _quit);
+#endif
+#ifdef SIGQUIT
 	signal (SIGQUIT, _quit);
+#endif
+#ifdef SIGBREAK
+	signal (SIGBREAK, _quit);
+#endif
 	signal (SIGTERM, _quit);
 	signal (SIGINT, _quit);
 
